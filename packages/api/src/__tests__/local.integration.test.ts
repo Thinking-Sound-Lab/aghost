@@ -364,6 +364,8 @@ describe("local API, provider SDK, and PostgreSQL integration", () => {
       profileId,
       isActive: true,
       audience: { followerStatus: "follower", whenUnknown: "verify" },
+      // Known non-followers get no DM, so the reply must not promise one.
+      publicReplyPolicy: "after_dm",
       buttons: [
         {
           type: "url",
@@ -500,6 +502,8 @@ describe("local API, provider SDK, and PostgreSQL integration", () => {
     expect(lastWrite("POST")).toMatchObject({
       audience: { followerStatus: "any", tapToUnlock: true },
       followGate: openingDm,
+      // The main DM waits for a tap, so the comment is answered right away.
+      publicReplyPolicy: "always",
     })
     // Zernio refuses tap-to-unlock with a follower rule, so the opening DM
     // becomes the follow confirmation instead.
@@ -526,6 +530,7 @@ describe("local API, provider SDK, and PostgreSQL integration", () => {
     expect(lastWrite("PATCH")).toMatchObject({
       audience: { followerStatus: "any", whenUnknown: "send" },
       followGate: { message: "", buttonLabel: "" },
+      publicReplyPolicy: "after_dm",
     })
     expect(lastWrite("PATCH").audience).not.toHaveProperty("tapToUnlock")
     expect(
@@ -558,6 +563,7 @@ describe("local API, provider SDK, and PostgreSQL integration", () => {
     expect(lastWrite("POST")).toMatchObject({
       audience: { followerStatus: "follower", whenUnknown: "verify" },
       followGate: { message: "", buttonLabel: "", notFollowingMessage },
+      publicReplyPolicy: "always",
     })
     // A client that leaves the field out keeps the stored message.
     const kept = await owner.request(`/automations/${created.id}`, "PATCH", {
@@ -593,6 +599,7 @@ describe("local API, provider SDK, and PostgreSQL integration", () => {
     expect(lastWrite("PATCH")).toMatchObject({
       audience: { followerStatus: "any", whenUnknown: "send" },
       followGate: { message: "", buttonLabel: "" },
+      publicReplyPolicy: "after_dm",
     })
     expect(lastWrite("PATCH").followGate).not.toHaveProperty(
       "notFollowingMessage"

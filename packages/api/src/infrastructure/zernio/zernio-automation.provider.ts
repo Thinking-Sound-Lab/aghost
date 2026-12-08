@@ -88,6 +88,7 @@ export class ZernioAutomationProvider implements AutomationProvider {
             template: toTemplate(config.productCarousel),
           }),
           ...(config.commentReply && { commentReply: config.commentReply }),
+          publicReplyPolicy: toPublicReplyPolicy(config),
           audience: toAudience(config),
           followGate: toFollowGate(config),
           isActive: status === "active",
@@ -133,6 +134,7 @@ export class ZernioAutomationProvider implements AutomationProvider {
             : null,
           // An empty string removes the public reply.
           commentReply: config.commentReply ?? "",
+          publicReplyPolicy: toPublicReplyPolicy(config),
           // An audience without tapToUnlock turns tap-to-unlock off.
           audience: toAudience(config),
           followGate: toFollowGate(config),
@@ -270,6 +272,22 @@ function toAudience(config: AutomationConfig): CommentAutomationAudience {
   }
 
   return config.openingDm ? TAP_TO_UNLOCK : EVERYONE
+}
+
+/**
+ * By default Zernio posts the public reply only after the main DM. Behind a
+ * follow gate or an opening DM, the main DM waits for a tap on a message that
+ * lands in Message Requests for most commenters, so their comment got no
+ * reply and looked ignored. When every matching commenter is sent a DM
+ * straight away, the reply is posted at once, pointing them to it.
+ */
+function toPublicReplyPolicy(config: AutomationConfig): "after_dm" | "always" {
+  const everyoneGetsADm = config.requireFollow
+    ? // Known non-followers are messaged only when there is copy for them.
+      config.notFollowingMessage !== null
+    : config.openingDm !== null
+
+  return config.commentReply && everyoneGetsADm ? "always" : "after_dm"
 }
 
 /**
